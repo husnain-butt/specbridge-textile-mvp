@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<link rel="icon" href="data:,">
+<title>SpecBridge | Browser-only textile comparison demo</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#123a34;--line:#d8e3df;--muted:#516961;--lime:#c3f289}
+body{margin:0;color:var(--ink);background:#f4f7f4;font:15px/1.5 system-ui,sans-serif}
+header{background:var(--ink);color:white}
+nav,main,footer{width:min(1120px,92%);margin:auto}
+nav,.bar,.brand,.actions,.filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav,.bar{justify-content:space-between}
+nav{padding:17px 0;font-size:13px;color:var(--lime)}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.7px;color:white}
+h1,h2,p{margin:0}
+h1{font-size:clamp(27px,4vw,40px);letter-spacing:-1.3px;line-height:1.2;margin:30px 0 9px}
+h2{font-size:23px;letter-spacing:-.7px}
+p,footer,small{color:var(--muted)}
+.inputs,.counts,.grid,.skipped{display:grid;gap:16px}
+.inputs,.skipped{grid-template-columns:repeat(2,minmax(0,1fr));margin:20px 0 12px}
+label,.sheet,.counts div,details{border:1px solid var(--line);border-radius:12px;background:white}
+label{font-weight:650;padding:13px 16px 9px}
+label span{float:right;color:var(--muted);font-weight:400;font-size:13px}
+textarea{width:100%;display:block;background:#f7f9f8;border:1px solid var(--line);border-radius:6px;padding:12px;resize:vertical;height:182px;min-height:110px;font:13px/1.55 ui-monospace,monospace;color:var(--ink);margin:10px 0 5px}
+button,select{font:600 14px system-ui;color:var(--ink);background:white;border:1px solid #cbdad3;padding:10px 15px;border-radius:8px;cursor:pointer}
+button:hover,select:hover{background:#edf6ef}
+#compare{background:#165949;color:white;border-color:transparent}
+#compare:hover{background:var(--ink)}
+:focus-visible{outline:3px solid #258574;outline-offset:2px}
+details{padding:12px 16px;margin:14px 0;font-size:14px}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:10px}
+#results{margin-top:30px;scroll-margin-top:18px}
+.counts{grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0}
+.counts div{padding:12px 18px;display:flex;align-items:center;gap:12px;font-size:14px}
+.counts div:first-child{background:var(--ink);color:white}
+.counts div:first-child b{color:var(--lime)}
+.counts b{font-size:25px}
+.sheet{overflow:hidden}
+.grid{grid-template-columns:1.1fr 2fr 2fr 1.8fr;padding:17px 20px;border-top:1px solid var(--line);align-items:start}
+.grid>*{min-width:0;overflow-wrap:anywhere}
+.head{font-size:11px;letter-spacing:1px;text-transform:uppercase;background:#eaf0ec;color:var(--muted);font-weight:700;border:0;padding-block:11px}
+.line{display:flex;align-items:baseline;gap:8px;font-size:14px;margin-bottom:4px;overflow-wrap:anywhere}
+.line span{white-space:pre-wrap;unicode-bidi:plaintext}
+code{font-size:11px;color:#536d68;background:#edf2f0;border-radius:4px;padding:2px 5px;white-space:nowrap}
+.badge{display:inline-block;font-weight:650;font-size:12px;padding:3px 9px;border-radius:6px}
+.Mismatch{color:#983620;background:#ffebe6}
+.Missing{color:#81520a;background:#fff2d4}
+.Check{color:#4e528f;background:#ededff}
+.Match{color:#166347;background:#e4f5ed}
+small{display:block;margin-top:5px;font-size:13px}
+#notice{font-weight:600;margin-top:10px;color:#895409}
+footer{padding:23px 0 40px;font-size:14px}
+@media(max-width:920px){
+.counts div{display:block;padding:10px}.counts b{display:block}
+.grid{grid-template-columns:1fr 1fr}.head{display:none}
+.grid strong,.result{grid-column:1/-1}
+.side:before{content:attr(data-side);display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+}
+@media(max-width:640px){
+.inputs,.skipped{grid-template-columns:1fr}
+.counts{grid-template-columns:1fr 1fr}
+.counts div{display:flex}.counts div:first-child{grid-column:1/-1}
+.grid{padding:14px;gap:12px}.actions{gap:6px}
+button,select{padding:10px;font-size:13px}
+nav{gap:6px}textarea{height:145px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#c3f289"/><path d="M6 22V11l10 10 10-10v11M6 16l10-9 10 9" fill="none" stroke="#143d36" stroke-width="2.4"/></svg>SpecBridge</div>Browser-only demo</nav></header>
+<main>
+<h1>Check an order against a quote</h1>
+<p>Try the fictional tee order or paste your own made-up example. <strong>Use fictional data only.</strong> Text stays in this tab.</p>
+<details><summary>Input guide &amp; demo limitations</summary>
+<p>Use one style per comparison and one field per line, such as <code>Qty: 100 doz</code>. Up to 40,000 characters per side. Include quantity units. Use commas for thousands and a point for decimals.</p>
+<p id="fields"></p>
+<p>Quantity converts pieces and dozens, metres, centimetres and yards, or kilograms, grams and pounds. GSM accepts a bare number or gsm, g/m2 and g/m². Differences have zero tolerance. Other values compare wording after case and whitespace normalization.</p>
+<p>Check unrecognized lines, repeated fields and placeholders manually. Only Quantity is required when absent from both sides. No PDF reading, free-text interpretation or production approval. The full local prototype adds saved cases, review decisions, history, exports and optional Ollama drafts. This demo has none of those features.</p>
+</details>
+<div class="inputs">
+<label>Buyer order <span>01</span><textarea id="buyer" maxlength="40000" spellcheck="false" autocomplete="off" autocorrect="off" placeholder="Quantity: 120 pcs"></textarea></label>
+<label>Supplier quote <span>02</span><textarea id="supplier" maxlength="40000" spellcheck="false" autocomplete="off" autocorrect="off" placeholder="Qty: 9 dozen"></textarea></label>
+</div>
+<div class="bar"><div class="actions"><button id="compare">Compare text ↓</button><button id="clear">Clear both</button></div><button id="reset">Restore fictional sample</button></div>
+<p role="status" id="notice"></p>
+<noscript>Enable JavaScript to compare documents in this browser.</noscript>
+<section id="results" hidden>
+<div class="bar"><h2 id="heading"></h2><select id="filter" aria-label="Filter comparisons">
+<option value="all">All fields</option><option value="flagged">All flagged</option><option value="Mismatch">Mismatches</option><option value="Missing">Missing</option><option value="Check">Manual checks</option><option value="Match">Matches</option>
+</select></div>
+<div class="counts" id="counts"></div>
+<details id="coverage"><summary id="summary"></summary><div class="skipped" id="skipped"></div></details>
+<div class="sheet"><div class="grid head"><span>Specification</span><span>Buyer evidence</span><span>Supplier evidence</span><span>Finding</span></div><div id="rows"></div></div>
+</section>
+</main>
+<footer>Browser-only comparison · No uploads, saved history or AI. Always verify the original documents before production.</footer>
+<script>
+'use strict';
+const fields = {
+  "Product": "item|description",
+  "Style": "style no|sku|style code",
+  "Quantity": "qty|order quantity|total quantity",
+  "Composition": "material|fiber content|fibre content|fabric composition",
+  "Fabric": "fabric type|construction",
+  "GSM": "weight (gsm)|fabric weight",
+  "Color": "colour|shade",
+  "Size ratio": "size breakdown|sizes",
+  "Shrinkage": "shrinkage tolerance",
+  "Packing": "packaging|pack",
+  "Delivery": "delivery date|ship date",
+  "Width": "fabric width",
+  "Finish": "finishing",
+  "Price": "unit price",
+  "Incoterm": "incoterms",
+  "Payment": "payment terms",
+  "Label": "labels"
+};
+const units = {"piece": ["pcs", "1", "1"], "pieces": ["pcs", "1", "1"], "pc": ["pcs", "1", "1"], "pcs": ["pcs", "1", "1"], "unit": ["pcs", "1", "1"], "units": ["pcs", "1", "1"], "dozen": ["pcs", "12", "1"], "dozens": ["pcs", "12", "1"], "doz": ["pcs", "12", "1"], "dz": ["pcs", "12", "1"], "m": ["m", "1", "1"], "meter": ["m", "1", "1"], "meters": ["m", "1", "1"], "metre": ["m", "1", "1"], "metres": ["m", "1", "1"], "cm": ["m", "1", "100"], "yd": ["m", "1143", "1250"], "yds": ["m", "1143", "1250"], "yard": ["m", "1143", "1250"], "yards": ["m", "1143", "1250"], "kg": ["kg", "1", "1"], "kgs": ["kg", "1", "1"], "kilogram": ["kg", "1", "1"], "kilograms": ["kg", "1", "1"], "g": ["kg", "1", "1000"], "gram": ["kg", "1", "1000"], "grams": ["kg", "1", "1000"], "lb": ["kg", "45359237", "100000000"], "lbs": ["kg", "45359237", "100000000"], "gsm": ["gsm", "1", "1"], "g/m2": ["gsm", "1", "1"], "g/m²": ["gsm", "1", "1"]};
+const sample = ["Northloom Studio • Purchase order PO-2841\nProduct: Classic crew tee\nStyle: CT-204\nQuantity: 1,200 pcs\nComposition: 100% cotton\nFabric: Single jersey\nGSM: 180\nColor: Midnight navy\nSize ratio: S/M/L/XL 1:2:2:1\nShrinkage: 3% max\nPacking: 12 pcs per carton\nDelivery: 2027-04-12\n", "Riverfern Knits • Quote Q-705\nStyle: CT-204\nProduct: Classic crew tee\nQty: 100 doz\nMaterial: 95% cotton, 5% elastane\nFabric: Single jersey\nWeight (gsm): 160 gsm\nColour: Midnight navy\nSize ratio: S/M/L/XL 1:2:2:1\nPacking: 12 pcs per carton\nDelivery date: 2027-04-19\n"];
+
+const norm = text => text.trim().toLowerCase().replace(/ß/g,'ss').replace(/ς/g,'σ').replace(/\s+/g,' ');
+const aliases = new Map();
+for (const [field, names] of Object.entries(fields)) {
+  for (const name of [norm(field), ...names.split('|')]) aliases.set(name,field);
+}
+
+function parse(text) {
+  const found = new Map(), ignored = [];
+  text.split(/\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/).forEach((text,i) => {
+    if (!text.trim()) return;
+    const pos = text.indexOf(text.includes(':') ? ':' : '=');
+    const field = pos < 0 ? null : aliases.get(norm(text.slice(0,pos)));
+    const evidence = {line:i+1, text, value:pos < 0 ? '' : text.slice(pos+1).trim()};
+    if (!field) return ignored.push(evidence);
+    if (!found.has(field)) found.set(field,[]);
+    found.get(field).push(evidence);
+  });
+  return {found,ignored};
+}
+
+// The engine's unit factors and decimal inputs are all terminating fractions.
+function measure(text,field) {
+  if (text.length>100) return;
+  const m = norm(text).match(/^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]+))?\s*(\S*)$/);
+  if (!m) return;
+  const unit = m[3] || (field==='GSM' ? 'gsm' : '');
+  if (!Object.hasOwn(units,unit)) return;
+  const [base,multiplier,divisor] = units[unit];
+  const fraction = m[2] || '';
+  const n = BigInt(m[1].replace(/,/g,'')+fraction)*BigInt(multiplier);
+  const d = 10n**BigInt(fraction.length)*BigInt(divisor);
+  if ((field==='GSM') !== (base==='gsm') || n<=0n || (base==='pcs' && n%d!==0n)) return;
+  return {n,d,base};
+}
+
+function decimal(n,d) {
+  let result = String(n/d);
+  let remainder = n%d;
+  if (remainder) result += '.';
+  while (remainder) {
+    remainder *= 10n;
+    result += String(remainder/d);
+    remainder %= d;
+  }
+  return result;
+}
+
+function classify(field,buyer,supplier) {
+  if (buyer.length>1 || supplier.length>1) return ['Check','Repeated field. Confirm which entry applies.'];
+  const values = [buyer,supplier].map(entries=>entries[0]?.value || '');
+  const missing = ['buyer order','supplier quote'].filter((_,i)=>
+    ['','-','—','tbc','tbd','n/a','pending','?'].includes(norm(values[i])));
+  if (missing.length) return ['Missing','No confirmed value in '+missing.join(' and ')+'.'];
+  if (field==='Quantity' || field==='GSM') {
+    const [x,y] = values.map(v=>measure(v,field));
+    if (!x || !y || x.base!==y.base) return ['Check','Units or amounts cannot be compared safely.'];
+    const delta = y.n*x.d - x.n*y.d;
+    if (delta) return ['Mismatch','Quote is '+decimal(delta<0n ? -delta : delta,x.d*y.d)+' '+x.base+
+      (delta>0n ? ' above' : ' below')+' the order.'];
+    const amount = decimal(x.n,x.d)+' '+x.base;
+    return ['Match',amount+' = '+amount];
+  }
+  return norm(values[0])===norm(values[1])
+    ? ['Match','Same wording after case and spacing normalization.']
+    : ['Mismatch','The wording differs. Check whether the terms are equivalent.'];
+}
+
+function compare(order,quote) {
+  const a = parse(order), b = parse(quote), rows = [];
+  for (const field of Object.keys(fields)) {
+    const buyer = a.found.get(field) || [], supplier = b.found.get(field) || [];
+    if (!buyer.length && !supplier.length && field!=='Quantity') continue;
+    const [status,reason] = classify(field,buyer,supplier);
+    rows.push({field,buyer,supplier,status,reason});
+  }
+  rows.sort((a,b)=>Number(a.status==='Match')-Number(b.status==='Match'));
+  return {rows,ignored:[a.ignored,b.ignored]};
+}
+
+const byId = id => document.getElementById(id);
+const inputs = [byId('buyer'),byId('supplier')];
+const sides = ['Buyer order','Supplier quote'];
+let report;
+function element(tag,text,cls) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text!==undefined) el.textContent = text;
+  return el;
+}
+
+function lines(entries,side) {
+  const box = element('div',undefined,'side');
+  box.dataset.side = side;
+  if (!entries.length) box.append(element('em','No recognized line'));
+  for (const entry of entries) {
+    const line = element('div',undefined,'line');
+    line.append(element('code','L'+entry.line),element('span',entry.text));
+    box.append(line);
+  }
+  return box;
+}
+
+function renderRows() {
+  const target = byId('rows'), filter = byId('filter').value;
+  target.replaceChildren();
+  for (const row of report.rows) {
+    if (filter==='flagged' ? row.status==='Match' : filter!=='all' && filter!==row.status) continue;
+    const grid = element('article',undefined,'grid');
+    const result = element('div',undefined,'result');
+    result.append(element('span',row.status,'badge '+row.status),element('small',row.reason));
+    grid.append(element('strong',row.field),lines(row.buyer,sides[0]),lines(row.supplier,sides[1]),result);
+    target.append(grid);
+  }
+  if (!target.childElementCount) target.append(element('div','No fields in this view.','grid'));
+}
+
+function run(scroll) {
+  const texts = inputs.map(el=>el.value);
+  if (texts.some(t=>!t.trim())) {
+    byId('results').hidden = true;
+    byId('notice').textContent = 'Enter fictional text on both sides to compare.';
+    inputs.find(el=>!el.value.trim()).focus();
+    return;
+  }
+  report = compare(...texts);
+  const {rows,ignored} = report;
+  byId('notice').textContent = '';
+  byId('heading').textContent = texts.every((t,i)=>t===sample[i]) ? 'Fictional sample · PO-2841' : 'Custom comparison';
+  const labels = {Mismatch:'Mismatches',Missing:'Missing',Check:'Manual checks',Match:'Matches'};
+  const counts = byId('counts');
+  counts.replaceChildren();
+  for (const [status,label] of Object.entries({all:'Fields',...labels})) {
+    const count = rows.filter(r=>status==='all'||r.status===status).length;
+    const card = element('div');
+    card.append(element('b',String(count)),element('span',label));
+    counts.append(card);
+  }
+  const skipped = ignored[0].length+ignored[1].length;
+  byId('coverage').hidden = !skipped;
+  byId('coverage').open = false;
+  byId('summary').textContent = skipped+' unrecognized '+(skipped===1?'line':'lines')+' excluded · Inspect for missed terms';
+  byId('skipped').replaceChildren(...ignored.map((entries,i)=>{
+    const col = element('div');
+    col.append(element('strong',sides[i]),entries.length ? lines(entries,'') : element('p','None'));
+    return col;
+  }));
+  byId('filter').value = 'all';
+  renderRows();
+  byId('results').hidden = false;
+  if (scroll) byId('results').scrollIntoView({block:'start'});
+}
+
+function invalidate() {
+  report = undefined;
+  byId('results').hidden = true;
+  byId('rows').replaceChildren();
+  byId('skipped').replaceChildren();
+  byId('notice').textContent = 'Select Compare text to refresh the findings.';
+}
+function restore() {
+  inputs.forEach((el,i)=>el.value=sample[i]);
+  run(false);
+}
+byId('fields').textContent = 'Supported fields include '+Object.keys(fields).join(', ')+'.';
+inputs.forEach(el=>el.oninput=invalidate);
+byId('compare').onclick = ()=>run(true);
+byId('filter').onchange = renderRows;
+byId('reset').onclick = restore;
+byId('clear').onclick = ()=>{
+  inputs.forEach(el=>el.value='');
+  invalidate();
+  inputs[0].focus();
+};
+restore();
+</script>
+</body>
+</html>
